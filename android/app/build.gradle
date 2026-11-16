@@ -1,0 +1,28 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.digitalchocolate.eas3d'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.digitalchocolate.eas3d'
+        minSdk 21
+        targetSdk 34
+        versionCode 1
+        versionName '0.1-poc'
+    }
+
+    buildTypes {
+        release {
+            // The MIDlet is created by name (port.platform.Config.MIDLET_CLASS); keep shrinking off for the POC.
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}

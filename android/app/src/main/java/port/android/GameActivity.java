@@ -1,0 +1,174 @@
+package port.android;
+
+import android.app.Activity;
+import android.media.AudioManager;
+import android.os.Bundle;
+import android.util.Log;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.LinearLayout;
+
+import javax.microedition.lcdui.Canvas;
+import javax.microedition.lcdui.Display;
+import javax.microedition.lcdui.Displayable;
+import javax.microedition.midlet.MIDlet;
+
+import port.platform.AndroidPlatform;
+import port.platform.Config;
+
+/** Hosts the MIDlet: owns the views, forwards input and maps the Android lifecycle to MIDP. */
+public class GameActivity extends Activity {
+    private static final String TAG = "eas3d";
+
+    private GameView gameView;
+    private TouchPadView touchPad;
+    private MIDlet midlet;
+    private volatile Canvas canvas;
+    private boolean shownOnce;     // first showNotify after setCurrent has been delivered
+    private boolean hidden;        // hideNotify delivered, showNotify pending
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        AndroidPlatform.init(this);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);
+
+        gameView = new GameView(this);
+        touchPad = new TouchPadView(this);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(0xFF000000);
+        root.addView(gameView, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        root.addView(touchPad, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        setContentView(root);
+        hideSystemBars();
+
+        Display.setHost(gameView);
+        MIDlet.onDestroyed = new Runnable() {
+            public void run() {
+                runOnUiThread(new Runnable() { public void run() { finish(); } });
+            }
+        };
+        try {
+            midlet = (MIDlet) Class.forName(Config.MIDLET_CLASS).getDeclaredConstructor().newInstance();
+            midlet.hostStart();
+        } catch (Throwable t) {
+            Log.e(TAG, "Cannot start the game", t);
+            finish();
+        }
+    }
+
+    private void hideSystemBars() {
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) hideSystemBars();
+    }
+
+    // ---- called by GameView ---------------------------------------------------------------------
+    void onCurrentChanged(Displayable d) {
+        canvas = d instanceof Canvas ? (Canvas) d : null;
+    }
+
+    /** MIDP calls showNotify once the Canvas becomes visible; the game relies on that first call. */
+    void onSurfaceReady() {
+        Canvas c = canvas;
+        if (c != null && !shownOnce) {
+            shownOnce = true;
+            c.hostShowNotify();
+        }
+    }
+
+    // ---- input ----------------------------------------------------------------------------------
+    void key(int keyCode, boolean down) {
+        Canvas c = canvas;
+        if (c == null) return;
+        if (down) c.hostKeyPressed(keyCode); else c.hostKeyReleased(keyCode);
+    }
+
+    void tapKey(int keyCode) {
+        key(keyCode, true);
+        key(keyCode, false);
+    }
+
+    /** Hardware keyboard / gamepad / Android TV remote. Returns 0 when the key is not used by the game. */
+    private static int mapKey(int androidKey) {
+        switch (androidKey) {
+            case KeyEvent.KEYCODE_DPAD_UP: return Canvas.KEY_UP;
+            case KeyEvent.KEYCODE_DPAD_DOWN: return Canvas.KEY_DOWN;
+            case KeyEvent.KEYCODE_DPAD_LEFT: return Canvas.KEY_LEFT;
+            case KeyEvent.KEYCODE_DPAD_RIGHT: return Canvas.KEY_RIGHT;
+            case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: case KeyEvent.KEYCODE_SPACE:
+            case KeyEvent.KEYCODE_BUTTON_A: return Canvas.KEY_FIRE;
+            case KeyEvent.KEYCODE_SOFT_LEFT: case KeyEvent.KEYCODE_F1: case KeyEvent.KEYCODE_BUTTON_START: return Canvas.KEY_SOFT_LEFT;
+            case KeyEvent.KEYCODE_SOFT_RIGHT: case KeyEvent.KEYCODE_F2: case KeyEvent.KEYCODE_BACK:
+            case KeyEvent.KEYCODE_BUTTON_B: return Canvas.KEY_SOFT_RIGHT;
+            case KeyEvent.KEYCODE_STAR: return Canvas.KEY_STAR;
+            case KeyEvent.KEYCODE_POUND: return Canvas.KEY_POUND;
+            default:
+                if (androidKey >= KeyEvent.KEYCODE_0 && androidKey <= KeyEvent.KEYCODE_9) return Canvas.KEY_NUM0 + (androidKey - KeyEvent.KEYCODE_0);
+                if (androidKey >= KeyEvent.KEYCODE_NUMPAD_0 && androidKey <= KeyEvent.KEYCODE_NUMPAD_9) return Canvas.KEY_NUM0 + (androidKey - KeyEvent.KEYCODE_NUMPAD_0);
+                return 0;
+        }
+    }
+
+    @Override
+    public boolean onKeyDown(int keyCode, KeyEvent event) {
+        int k = mapKey(keyCode);
+        if (k == 0) return super.onKeyDown(keyCode, event);
+        Canvas c = canvas;
+        if (c != null) {
+            if (event.getRepeatCount() == 0) c.hostKeyPressed(k); else c.hostKeyRepeated(k);
+        }
+        return true;
+    }
+
+    @Override
+    public boolean onKeyUp(int keyCode, KeyEvent event) {
+        int k = mapKey(keyCode);
+        if (k == 0) return super.onKeyUp(keyCode, event);
+        key(k, false);
+        return true;
+    }
+
+    // ---- lifecycle ------------------------------------------------------------------------------
+    @Override
+    protected void onPause() {
+        super.onPause();
+        touchPad.releaseAll();
+        Canvas c = canvas;
+        if (c != null && shownOnce && !hidden && !isFinishing()) {
+            hidden = true;
+            c.hostHideNotify();          // the game pauses itself (stops its loop and the music)
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        hideSystemBars();
+        Canvas c = canvas;
+        if (c != null && hidden) {
+            hidden = false;
+            c.hostShowNotify();          // the game restarts its loop
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (isFinishing()) {
+            if (midlet != null) midlet.hostDestroy();
+            // The game keeps its whole state in static fields, exactly like on a handset where every
+            // launch is a fresh VM. Ending the process gives the next launch that same clean start.
+            System.exit(0);
+        }
+    }
+}
