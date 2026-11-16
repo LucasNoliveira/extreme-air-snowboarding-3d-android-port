@@ -20,15 +20,13 @@ import static javax.microedition.lcdui.Canvas.*;
  *  - Modern (default): the game fills the whole landscape screen and the controls are translucent
  *    round buttons floating over it, as in current mobile games. While riding: a floating steering
  *    stick under the left thumb, JUMP with the tricks in an arc around it under the right thumb,
- *    and small pause / info / settings buttons at the top. In menus: up, down and OK.
+ *    and small pause / info buttons at the top. In menus: up, down and OK.
  *  - Old mode: the handset keypad of the first version of the port, drawn beside/below the picture.
  *
  * Both only send the key events the original game already understands, so game logic, physics and
  * menus are exactly the same in either mode.
  */
 public class ControlsView extends View {
-    /** Pseudo key: opens the port settings instead of going to the game. */
-    static final int ACTION_SETTINGS = 1000;
     /** Settings.getAppState() value while the ride itself is the active game state. */
     private static final int APP_STATE_RIDING = 1;
     private static final long CONTEXT_POLL_MS = 150;
@@ -147,20 +145,15 @@ public class ControlsView extends View {
     }
 
     /** Small buttons at the top centre, clear of the game's HUD in the top corners. */
-    private void topBar(int w, float u, boolean ride) {
-        float r = u * 0.055f, y = u * 0.10f, step = u * 0.15f;
-        if (ride) {
-            circle("\u2699", ACTION_SETTINGS, false, w / 2f - step, y, r);
-            circle("i", KEY_NUM0, false, w / 2f, y, r);
-            circle("II", KEY_SOFT_RIGHT, false, w / 2f + step, y, r);
-        } else {
-            circle("\u2699", ACTION_SETTINGS, false, w / 2f, y, r);
-        }
+    private void topBar(int w, float u) {
+        float r = u * 0.055f, y = u * 0.10f, step = u * 0.085f;
+        circle("i", KEY_NUM0, false, w / 2f - step, y, r);
+        circle("II", KEY_SOFT_RIGHT, false, w / 2f + step, y, r);
     }
 
     private void buildModernRide(int w, int h) {
         float u = Math.min(w, h);
-        topBar(w, u, true);
+        topBar(w, u);
         // right thumb: JUMP, tricks on an arc around it
         float jx = w - sideMargin - u * 0.20f, jy = h - u * 0.25f;
         circle("JUMP", KEY_FIRE, true, jx, jy, u * 0.15f);
@@ -182,7 +175,6 @@ public class ControlsView extends View {
 
     private void buildModernMenu(int w, int h) {
         float u = Math.min(w, h);
-        topBar(w, u, false);
         circle("\u25B2", KEY_UP, true, sideMargin + u * 0.15f, h * 0.44f, u * 0.095f);
         circle("\u25BC", KEY_DOWN, true, sideMargin + u * 0.15f, h * 0.70f, u * 0.095f);
         circle("OK", KEY_FIRE, true, w - sideMargin - u * 0.19f, h - u * 0.30f, u * 0.13f);
@@ -190,11 +182,9 @@ public class ControlsView extends View {
 
     // ---- button sets ----------------------------------------------------------------------------
     private static Button b(String label, int key) { return new Button(label, key, false); }
-    private static Button gear() { return b("⚙", ACTION_SETTINGS); }
 
     private void buildOldPortrait(RectF z) {
-        float[] rows = split(z.top, z.bottom, 0.12f, 0.18f, 0.24f, 0.46f);
-        row(z.left, z.left + z.width() / 4f, rows[0], rows[1], gear());
+        float[] rows = split(z.top, z.bottom, 0.02f, 0.20f, 0.26f, 0.52f);
         row(z.left, z.right, rows[1], rows[2], b("▲", KEY_UP), b("▼", KEY_DOWN), b("OK", KEY_FIRE), b("0", KEY_NUM0));
         row(z.left, z.right, rows[2], rows[3], b("1", KEY_NUM1), b("2", KEY_NUM2), b("3", KEY_NUM3), b("7", KEY_NUM7), b("9", KEY_NUM9));
         row(z.left, z.right, rows[3], rows[4], b("◀ 4", KEY_LEFT), b("5", KEY_FIRE), b("6 ▶", KEY_RIGHT));
@@ -202,7 +192,6 @@ public class ControlsView extends View {
 
     private void buildOldLandscape(RectF l, RectF r) {
         float[] lr = split(l.top, l.bottom, 0.18f, 0.24f, 0.24f, 0.34f);
-        row(l.left, l.left + l.width() / 3f, lr[0], lr[1], gear());
         row(l.left, l.right, lr[1], lr[2], b("▲", KEY_UP), b("▼", KEY_DOWN), b("OK", KEY_FIRE));
         row(l.left, l.right, lr[2], lr[3], b("1", KEY_NUM1), b("2", KEY_NUM2), b("3", KEY_NUM3));
         row(l.left, l.right, lr[3], lr[4], b("◀ 4", KEY_LEFT));
@@ -371,14 +360,11 @@ public class ControlsView extends View {
         if (old == target) return;
         if (old != null) {
             held.remove(pointerId);
-            if (--old.fingers == 0 && old.key != ACTION_SETTINGS) activity.key(old.key, false);
+            if (--old.fingers == 0) activity.key(old.key, false);
         }
         if (target != null) {
             held.put(pointerId, target);
-            if (target.fingers++ == 0) {
-                if (target.key == ACTION_SETTINGS) activity.showPortSettings();
-                else activity.key(target.key, true);
-            }
+            if (target.fingers++ == 0) activity.key(target.key, true);
         }
         invalidate();
     }
@@ -420,7 +406,6 @@ public class ControlsView extends View {
                     } else {
                         // old keypad: sliding from one key to the next releases the first and presses the second
                         Button target = at(e.getX(i), e.getY(i));
-                        if (target != null && target.key == ACTION_SETTINGS && current != target) target = null;
                         hold(id, target);
                     }
                 }

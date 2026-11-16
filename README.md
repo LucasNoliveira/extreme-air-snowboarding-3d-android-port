@@ -33,9 +33,10 @@ Usa AGP 8.5.2, Gradle 8.7, compileSdk 34, minSdk 21, sem NDK e sem dependências
 
 ## Controles e tela
 
-Há dois modos, trocados pelo botão ⚙ → **Old mode** (o jogo reinicia ao trocar, porque ele lê o
-tamanho da tela uma única vez, ao iniciar). A escolha fica salva. Os dois enviam ao jogo os mesmos
-eventos de tecla do original, então física, menus e regras são idênticos.
+Há dois modos, trocados dentro do próprio menu do jogo: o item **Old mode On/Off**, logo abaixo de
+"Sound" (menu principal e menu de pausa). O jogo reinicia ao trocar, porque ele lê o tamanho da tela
+uma única vez, ao iniciar. A escolha fica salva. Os dois modos enviam ao jogo os mesmos eventos de
+tecla do original, então física e regras são idênticas.
 
 ### Moderno (padrão)
 
@@ -51,7 +52,7 @@ eventos de tecla do original, então física, menus e regras são idênticos.
 |---|---|
 | Descida, polegar esquerdo | manche flutuante: toque em qualquer ponto da metade esquerda e arraste para os lados para virar / equilibrar no corrimão |
 | Descida, polegar direito | `JUMP` grande; em arco ao redor: `NOSE` `TAIL` `INDY` (grabs, segurar no ar), `FLIP`, `SPIN` |
-| Descida, topo | ⚙ ajustes, `i` rever objetivos, `II` pausa |
+| Descida, topo | `i` rever objetivos, `II` pausa |
 | Menus, avisos, placares | `▲` `▼` à esquerda, `OK` à direita |
 
 ### Old mode
@@ -150,6 +151,8 @@ Dois o compilador recusou e dois só o teste diferencial pegou. Todos foram corr
 5. Em `ExtremeAirSnowboarding3D`, os dois desenhos de imagem de tela inteira (abertura e fundo dos
    menus) passam por `Widescreen.drawSplash` / `drawMenuBackdrop`. No Old mode (e no teste
    diferencial) eles fazem a chamada original.
+6. Em `MenuState`, a lista que contém o ajuste de som ganha o item "Old mode" (`PortSettings`).
+   No teste diferencial o item não existe, e os menus são os originais.
 
 Cerca de 30% dos campos e métodos ainda têm nome neutro (`f_h_12`, `m_n_37`), onde não deu para
 afirmar a função com segurança. Estão listados em `NAME_MAP.md`.

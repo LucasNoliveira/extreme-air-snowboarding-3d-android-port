@@ -1,5 +1,6 @@
 package com.digitalchocolate.eas3d;
 
+import port.platform.PortSettings;
 import port.platform.ResourceLoader;
 import java.io.DataInputStream;
 import javax.microedition.lcdui.Command;
@@ -9,6 +10,8 @@ import javax.microedition.lcdui.Image;
 public class MenuState
 implements GameState {
     private static final String f_i_0 = new String("m");
+    /** port: list index of the "Old mode" item on the current page, or -1 */
+    private static int portItem = -1;
     private static int[] f_i_1;
     private static int[][] f_i_2;
     private static String[] f_i_3;
@@ -108,6 +111,7 @@ implements GameState {
     }
 
     private void buildPage() {
+        portItem = -1;
         int n = MenuState.readMenuData(2);
         int n2 = MenuState.readMenuData(3);
         f_i_2 = new int[1][8];
@@ -154,8 +158,8 @@ implements GameState {
                     Settings.menuSelection = Settings.getPersistent(14);
                 } else {
                     n5 = MenuState.readMenuData(2);
-                    Ui.openList(n5, image, n2, n, 0, 0, -1, -1);
-                    f_i_2 = new int[n5][8];
+                    Ui.openList(n5 + PortSettings.extraItems(), image, n2, n, 0, 0, -1, -1);
+                    f_i_2 = new int[n5 + PortSettings.extraItems()][8];
                     f_i_3 = new String[MenuState.readMenuData(2)];
                     f_i_4 = new int[MenuState.readMenuData(2) * 2];
                     n4 = 0;
@@ -201,6 +205,12 @@ implements GameState {
                             }
                             Ui.setListItem(f_i_5, image2, string, n10);
                             ++f_i_5;
+                            if (n13 > 0 && portItem == -1 && PortSettings.extraItems() > 0) {
+                                // port: the control-scheme switch goes right below the game's own on/off setting
+                                portItem = f_i_5;
+                                Ui.setListItem(f_i_5, null, PortSettings.oldModeLabel(), 0);
+                                ++f_i_5;
+                            }
                         } else {
                             MenuState.readMenuData(-6);
                             int n14 = MenuState.readMenuData(2);
@@ -321,6 +331,8 @@ implements GameState {
                 Resources.setLanguage(Settings.menuSelection);
                 Ui.close();
                 this.openPage(f_i_6);
+            } else if (Settings.menuSelection == portItem) {
+                PortSettings.toggleOldMode();
             } else if (f_i_2[Settings.menuSelection][7] == 0) {
                 this.runItemActions(f_i_2[Settings.menuSelection][2]);
             }

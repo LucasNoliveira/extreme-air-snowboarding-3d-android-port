@@ -10,11 +10,9 @@ import android.view.DisplayCutout;
 import android.view.RoundedCorner;
 import android.view.WindowInsets;
 import android.view.WindowManager;
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.os.Build;
-import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.widget.FrameLayout;
 
@@ -26,6 +24,7 @@ import javax.microedition.midlet.MIDlet;
 import port.platform.AndroidPlatform;
 import port.platform.Config;
 import port.platform.KeyNames;
+import port.platform.PortSettings;
 
 /** Hosts the MIDlet: owns the views, forwards input and maps the Android lifecycle to MIDP. */
 public class GameActivity extends Activity {
@@ -63,6 +62,18 @@ public class GameActivity extends Activity {
         hideSystemBars();
 
         Display.setHost(gameView);
+        PortSettings.setHost(new PortSettings.Host() {
+            public boolean isOldMode() { return prefs.getBoolean(PREF_OLD_MODE, false); }
+            public void setOldMode(final boolean on) {
+                // called from the game thread by the "Old mode" item of the game's settings menu
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        prefs.edit().putBoolean(PREF_OLD_MODE, on).commit();
+                        restartApp();
+                    }
+                });
+            }
+        });
         MIDlet.onDestroyed = new Runnable() {
             public void run() {
                 runOnUiThread(new Runnable() { public void run() { finish(); } });
@@ -182,29 +193,6 @@ public class GameActivity extends Activity {
     /** The picture moved or resized (rotation): the controls re-fit themselves around it. */
     void onPictureLayoutChanged() {
         runOnUiThread(new Runnable() { public void run() { controls.rebuild(); } });
-    }
-
-    /** Port-level settings (not part of the original game): control scheme. */
-    void showPortSettings() {
-        final boolean[] oldMode = {prefs.getBoolean(PREF_OLD_MODE, false)};
-        new AlertDialog.Builder(this)
-                .setTitle("Controls")
-                .setMultiChoiceItems(new CharSequence[]{"Old mode (classic phone keypad)"}, new boolean[]{oldMode[0]},
-                        new DialogInterface.OnMultiChoiceClickListener() {
-                            public void onClick(DialogInterface d, int which, boolean checked) { oldMode[0] = checked; }
-                        })
-                .setPositiveButton("Apply and restart", new DialogInterface.OnClickListener() {
-                    public void onClick(DialogInterface d, int which) {
-                        if (oldMode[0] == prefs.getBoolean(PREF_OLD_MODE, false)) return;
-                        prefs.edit().putBoolean(PREF_OLD_MODE, oldMode[0]).commit();
-                        restartApp();
-                    }
-                })
-                .setNegativeButton("Cancel", null)
-                .setOnDismissListener(new DialogInterface.OnDismissListener() {
-                    public void onDismiss(DialogInterface d) { hideSystemBars(); }
-                })
-                .show();
     }
 
     // ---- input ----------------------------------------------------------------------------------
