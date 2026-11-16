@@ -27,6 +27,10 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Dis
     private final Paint paint = new Paint();
     private final RectF dst = new RectF();
     private volatile boolean surfaceReady;
+    private final android.graphics.Rect srcCol = new android.graphics.Rect();
+    private final RectF dstCol = new RectF();
+    /** Modern mode: device pixels per virtual pixel (0 until the activity has sized the virtual screen). */
+    private int wideScale;
     private float downX, downY;
     private int heldSoftKey;
 
@@ -44,9 +48,8 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Dis
      */
     RectF pictureRect(int w, int h) {
         if (Config.widescreen) {
-            // full screen: the virtual screen was sized so that an integer scale covers the display
-            float scale = Math.max(w / (float) Config.screenWidth, h / (float) Config.screenHeight);
-            if (Math.abs(scale - Math.round(scale)) < 0.08f) scale = Math.round(scale);
+            // whole-number scale chosen by the activity; the picture is centred between the safe margins
+            float scale = wideScale > 0 ? wideScale : Math.min(w / (float) Config.screenWidth, h / (float) Config.screenHeight);
             float pw = Config.screenWidth * scale, ph = Config.screenHeight * scale;
             float left = (w - pw) / 2f, top = (h - ph) / 2f;
             return new RectF(left, top, left + pw, top + ph);
@@ -59,6 +62,11 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Dis
         float left = (w - pw) / 2f;
         float top = landscape ? (h - ph) / 2f : 0f;
         return new RectF(left, top, left + pw, top + ph);
+    }
+
+    void setWideScale(int scale) {
+        wideScale = scale;
+        if (getWidth() > 0) layoutPicture(getWidth(), getHeight());
     }
 
     private void layoutPicture(int w, int h) {
@@ -81,6 +89,17 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Dis
             if (c == null) return;
             c.drawColor(0xFF000000);
             c.drawBitmap(frame, null, dst, paint);
+            if (Config.widescreen && dst.left >= 1f) {
+                // safe margins (camera cut-out, rounded corners): continue the outermost pixel columns
+                // so the picture still reaches the edges, while everything the game draws stays visible
+                int fw = frame.getWidth(), fh = frame.getHeight();
+                srcCol.set(0, 0, 1, fh);
+                dstCol.set(0, dst.top, dst.left, dst.bottom);
+                c.drawBitmap(frame, srcCol, dstCol, paint);
+                srcCol.set(fw - 1, 0, fw, fh);
+                dstCol.set(dst.right, dst.top, c.getWidth(), dst.bottom);
+                c.drawBitmap(frame, srcCol, dstCol, paint);
+            }
         } catch (RuntimeException e) {
             // the surface can disappear between the check and the lock while the app is being hidden
         } finally {
@@ -93,6 +112,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Dis
     // ---- surface -------------------------------------------------------------------------------
     @Override public void surfaceCreated(SurfaceHolder holder) { }
     @Override public void surfaceChanged(SurfaceHolder holder, int format, int w, int h) {
+        activity.onSurfaceSize(w, h);        // may size the virtual screen and start the game (first time)
         layoutPicture(w, h);
         surfaceReady = true;
         activity.onSurfaceReady();

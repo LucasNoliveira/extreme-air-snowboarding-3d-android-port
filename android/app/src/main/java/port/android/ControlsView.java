@@ -52,6 +52,7 @@ public class ControlsView extends View {
     private final boolean oldMode;
     private boolean riding;
     private float gap, radius;
+    private float sideMargin;             // modern: pixels kept free at the left/right edges
 
     // floating steering stick (modern, while riding)
     private boolean stickEnabled;
@@ -81,6 +82,11 @@ public class ControlsView extends View {
         text.setFakeBoldText(true);
         ring.setStyle(Paint.Style.STROKE);
         ring.setColor(0xD0FFFFFF);
+    }
+
+    public void setSideMargin(float px) {
+        sideMargin = px;
+        rebuild();
     }
 
     /** Read-only peek at the game: are we in a ride (as opposed to menus, prompts, score tables)? */
@@ -156,7 +162,7 @@ public class ControlsView extends View {
         float u = Math.min(w, h);
         topBar(w, u, true);
         // right thumb: JUMP, tricks on an arc around it
-        float jx = w - u * 0.21f, jy = h - u * 0.25f;
+        float jx = w - sideMargin - u * 0.20f, jy = h - u * 0.25f;
         circle("JUMP", KEY_FIRE, true, jx, jy, u * 0.15f);
         String[] names = {"NOSE", "TAIL", "INDY", "FLIP", "SPIN"};
         int[] keys = {KEY_NUM1, KEY_NUM2, KEY_NUM3, KEY_NUM7, KEY_NUM9};
@@ -169,7 +175,7 @@ public class ControlsView extends View {
         stickEnabled = true;
         stickRadius = u * 0.16f;
         stickDead = u * 0.035f;
-        stickHomeX = u * 0.27f;
+        stickHomeX = sideMargin + u * 0.25f;
         stickHomeY = h - u * 0.28f;
         stickBaseX = stickHomeX; stickBaseY = stickHomeY; stickKnobX = stickHomeX;
     }
@@ -177,9 +183,9 @@ public class ControlsView extends View {
     private void buildModernMenu(int w, int h) {
         float u = Math.min(w, h);
         topBar(w, u, false);
-        circle("\u25B2", KEY_UP, true, u * 0.17f, h * 0.44f, u * 0.095f);
-        circle("\u25BC", KEY_DOWN, true, u * 0.17f, h * 0.70f, u * 0.095f);
-        circle("OK", KEY_FIRE, true, w - u * 0.21f, h - u * 0.30f, u * 0.13f);
+        circle("\u25B2", KEY_UP, true, sideMargin + u * 0.15f, h * 0.44f, u * 0.095f);
+        circle("\u25BC", KEY_DOWN, true, sideMargin + u * 0.15f, h * 0.70f, u * 0.095f);
+        circle("OK", KEY_FIRE, true, w - sideMargin - u * 0.19f, h - u * 0.30f, u * 0.13f);
     }
 
     // ---- button sets ----------------------------------------------------------------------------
@@ -332,7 +338,7 @@ public class ControlsView extends View {
 
     private void stickStart(int pointerId, float x, float y) {
         stickPointer = pointerId;
-        stickBaseX = Math.max(stickRadius, x);
+        stickBaseX = Math.max(sideMargin + stickRadius * 0.6f, x);
         stickBaseY = Math.min(getHeight() - stickRadius * 0.6f, y);
         stickMove(x);
     }

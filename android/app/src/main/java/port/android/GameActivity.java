@@ -6,12 +6,14 @@ import android.os.Bundle;
 import android.util.Log;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.DisplayCutout;
+import android.view.RoundedCorner;
+import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.os.Build;
-import android.util.DisplayMetrics;
 import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.widget.FrameLayout;
@@ -38,6 +40,7 @@ public class GameActivity extends Activity {
     private volatile Canvas canvas;
     private boolean shownOnce;     // first showNotify after setCurrent has been delivered
     private boolean hidden;        // hideNotify delivered, showNotify pending
+    private boolean startFailed;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -65,13 +68,7 @@ public class GameActivity extends Activity {
                 runOnUiThread(new Runnable() { public void run() { finish(); } });
             }
         };
-        try {
-            midlet = (MIDlet) Class.forName(Config.MIDLET_CLASS).getDeclaredConstructor().newInstance();
-            midlet.hostStart();
-        } catch (Throwable t) {
-            Log.e(TAG, "Cannot start the game", t);
-            finish();
-        }
+        if (oldMode) startGame();       // modern mode starts once the real landscape surface size is known
     }
 
     /**
@@ -93,14 +90,59 @@ public class GameActivity extends Activity {
             return;
         }
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
-        DisplayMetrics dm = new DisplayMetrics();
-        getWindowManager().getDefaultDisplay().getRealMetrics(dm);
-        int w = Math.max(dm.widthPixels, dm.heightPixels), h = Math.min(dm.widthPixels, dm.heightPixels);
-        // whole-number scale that keeps the virtual height close to the original 220 lines
-        int scale = Math.max(1, Math.round(h / (float) Config.BASE_HEIGHT));
-        Config.screenHeight = (h + scale - 1) / scale;
-        Config.screenWidth = (w + scale - 1) / scale;
         Config.widescreen = true;
+    }
+
+    /**
+     * Modern mode, first landscape surface: size the virtual screen from the pixels the game can
+     * really use, then start the game. Using the actual surface (not the nominal display size) and
+     * keeping clear of the camera cut-out and the rounded corners is what keeps the game's own
+     * corner labels ("Yes", "No", "Select", "Back") fully visible.
+     */
+    void onSurfaceSize(int w, int h) {
+        if (midlet != null || startFailed || !Config.widescreen) return;
+        if (w <= h) return;                                   // still rotating to landscape
+        int margin = safeSideMargin(h);
+        int usable = Math.max(1, w - 2 * margin);
+        int scale = Math.max(1, Math.round(h / (float) Config.BASE_HEIGHT));
+        Config.screenHeight = Math.max(1, h / scale);         // never larger than the surface: nothing is cropped
+        Config.screenWidth = Math.max(Config.BASE_WIDTH, usable / scale);
+        gameView.setWideScale(scale);
+        controls.setSideMargin(margin);
+        startGame();
+    }
+
+    /** Pixels to keep free at the left and right edges: cut-out, rounded corners, and a small minimum. */
+    private int safeSideMargin(int h) {
+        int margin = Math.round(h * 0.025f);
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowInsets insets = getWindow().getDecorView().getRootWindowInsets();
+            if (insets != null) {
+                DisplayCutout cutout = insets.getDisplayCutout();
+                if (cutout != null) margin = Math.max(margin, Math.max(cutout.getSafeInsetLeft(), cutout.getSafeInsetRight()));
+                if (Build.VERSION.SDK_INT >= 31) {
+                    int[] corners = {RoundedCorner.POSITION_TOP_LEFT, RoundedCorner.POSITION_TOP_RIGHT,
+                            RoundedCorner.POSITION_BOTTOM_LEFT, RoundedCorner.POSITION_BOTTOM_RIGHT};
+                    for (int pos : corners) {
+                        RoundedCorner rc = insets.getRoundedCorner(pos);
+                        // a corner of radius r hides about 0.3 r measured along each edge
+                        if (rc != null) margin = Math.max(margin, Math.round(rc.getRadius() * 0.3f));
+                    }
+                }
+            }
+        }
+        return margin;
+    }
+
+    private void startGame() {
+        try {
+            midlet = (MIDlet) Class.forName(Config.MIDLET_CLASS).getDeclaredConstructor().newInstance();
+            midlet.hostStart();
+        } catch (Throwable t) {
+            startFailed = true;
+            Log.e(TAG, "Cannot start the game", t);
+            finish();
+        }
     }
 
     /** The control scheme changes the game's screen size, which the game only reads at start-up. */

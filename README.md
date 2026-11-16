@@ -39,9 +39,12 @@ eventos de tecla do original, então física, menus e regras são idênticos.
 
 ### Moderno (padrão)
 
-- **Tela cheia em paisagem.** O jogo desenha numa tela virtual larga (por exemplo 480×216 num
-  aparelho 2400×1080), ampliada por um fator inteiro até cobrir o display, inclusive a área do
-  recorte da câmera. O 3D mantém o campo de visão vertical da tela original e mostra mais nas laterais.
+- **Tela cheia em paisagem.** O jogo desenha numa tela virtual larga, dimensionada a partir da
+  superfície real do aparelho e ampliada por um fator inteiro. Nas bordas esquerda e direita fica
+  uma margem de segurança (recorte da câmera, cantos arredondados, mínimo de 2,5% da altura) para
+  que os rótulos que o jogo desenha nos cantos ("Yes", "No", "Select", "Back") não sejam cortados;
+  a margem é preenchida prolongando as colunas de pixels das bordas. O 3D mantém o campo de visão
+  vertical da tela original e mostra mais nas laterais.
 - **Controles translúcidos sobre a imagem**, como nos jogos atuais:
 
 | Contexto | Controles |
