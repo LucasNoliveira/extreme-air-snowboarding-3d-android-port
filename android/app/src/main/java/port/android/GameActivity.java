@@ -19,6 +19,7 @@ import javax.microedition.midlet.MIDlet;
 
 import port.platform.AndroidPlatform;
 import port.platform.Config;
+import port.platform.KeyNames;
 
 /** Hosts the MIDlet: owns the views, forwards input and maps the Android lifecycle to MIDP. */
 public class GameActivity extends Activity {
@@ -43,7 +44,9 @@ public class GameActivity extends Activity {
 
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         gameView = new GameView(this);
-        controls = new ControlsView(this, gameView, prefs.getBoolean(PREF_OLD_MODE, false));
+        boolean oldMode = prefs.getBoolean(PREF_OLD_MODE, false);
+        KeyNames.setModern(!oldMode);
+        controls = new ControlsView(this, gameView, oldMode);
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(0xFF000000);
         root.addView(gameView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
@@ -109,6 +112,7 @@ public class GameActivity extends Activity {
                 .setPositiveButton("OK", new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int which) {
                         prefs.edit().putBoolean(PREF_OLD_MODE, oldMode[0]).apply();
+                        KeyNames.setModern(!oldMode[0]);     // game texts follow from the next text they build
                         controls.setOldMode(oldMode[0]);
                     }
                 })

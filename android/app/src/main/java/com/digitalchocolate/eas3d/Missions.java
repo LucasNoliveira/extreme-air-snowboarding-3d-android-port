@@ -1,5 +1,6 @@
 package com.digitalchocolate.eas3d;
 
+import port.platform.KeyNames;
 import java.io.DataOutputStream;
 
 public class Missions {
@@ -72,31 +73,31 @@ public class Missions {
     public static void buildObjectiveTexts() {
         switch (f_h_2) {
             case 1: {
-                f_h_6 = new String[]{Resources.getStringWithArgs(39, new String[]{"4", "6"})};
+                f_h_6 = new String[]{Resources.getStringWithArgs(39, new String[]{KeyNames.of("4"), KeyNames.of("6")})};
                 break;
             }
             case 2: {
-                f_h_6 = new String[]{Resources.getStringWithArgs(41, new String[]{"1", "2", "3"})};
+                f_h_6 = new String[]{Resources.getStringWithArgs(41, new String[]{KeyNames.of("1"), KeyNames.of("2"), KeyNames.of("3")})};
                 break;
             }
             case 3: {
-                f_h_6 = new String[]{Resources.getStringWithArgs(43, new String[]{"7", "9"})};
+                f_h_6 = new String[]{Resources.getStringWithArgs(43, new String[]{KeyNames.of("7"), KeyNames.of("9")})};
                 break;
             }
             case 4: {
-                f_h_6 = new String[]{Resources.getStringWithArgs(45, new String[]{"5", "4", "6"})};
+                f_h_6 = new String[]{Resources.getStringWithArgs(45, new String[]{KeyNames.of("5"), KeyNames.of("4"), KeyNames.of("6")})};
                 break;
             }
             case 5: {
-                f_h_6 = new String[]{Resources.getStringWithArgs(47, new String[]{"5"})};
+                f_h_6 = new String[]{Resources.getStringWithArgs(47, new String[]{KeyNames.of("5")})};
                 break;
             }
             case 6: {
-                f_h_6 = new String[]{Resources.getStringWithArgs(49, new String[]{"5", "1", "2", "3"})};
+                f_h_6 = new String[]{Resources.getStringWithArgs(49, new String[]{KeyNames.of("5"), KeyNames.of("1"), KeyNames.of("2"), KeyNames.of("3")})};
                 break;
             }
             case 7: {
-                f_h_6 = new String[]{Resources.getStringWithArgs(50, new String[]{"2", "5"})};
+                f_h_6 = new String[]{Resources.getStringWithArgs(50, new String[]{"2", KeyNames.of("5")})};
                 break;
             }
             case 8: {

@@ -68,8 +68,13 @@ O teclado do aparelho original, com os números (os textos do jogo dizem "pressi
 Multitoque: dá para virar e pular ou fazer manobra ao mesmo tempo. Teclado físico e gamepad também
 funcionam (setas, Enter, dígitos).
 
+Textos: no esquema moderno o tutorial cita os botões da tela ("press ◀ and ▶", "key JUMP") em vez
+dos números; no Old mode mostra os números originais. Vale para os cinco idiomas, porque os textos
+usam marcadores que o jogo preenche. A troca passa a valer no próximo texto que o jogo montar
+(próxima lição ou missão).
+
 Limitações conhecidas do esquema moderno:
-- Os textos do jogo não foram alterados, então o tutorial ainda cita as teclas numéricas.
+- As palavras em volta dos marcadores ("press", "key") são as originais.
 - A imagem do jogo continua em 176×220 (formato retrato); em paisagem ela ocupa a altura toda e
   sobra espaço lateral, usado pelos controles.
 
@@ -133,6 +138,8 @@ Dois o compilador recusou e dois só o teste diferencial pegou. Todos foram corr
 2. Nove chamadas `getClass().getResourceAsStream(...)` trocadas por `ResourceLoader.open(...)`
    (no Android um stream de asset pode devolver leituras parciais; o jogo assume leitura inteira).
 3. O campo do tipo `SumeaVibra` (classe de vibração ausente do JAR, sempre `null`) virou `Object`.
+4. Em `Missions.buildObjectiveTexts`, as teclas citadas nos sete textos do tutorial passam por
+   `KeyNames.of(...)`. No Old mode (e no teste diferencial) ele devolve o número original.
 
 Cerca de 30% dos campos e métodos ainda têm nome neutro (`f_h_12`, `m_n_37`), onde não deu para
 afirmar a função com segurança. Estão listados em `NAME_MAP.md`.
