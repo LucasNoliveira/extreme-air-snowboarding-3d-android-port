@@ -7,7 +7,10 @@ import android.util.Log;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
-import android.widget.LinearLayout;
+import android.app.AlertDialog;
+import android.content.DialogInterface;
+import android.content.SharedPreferences;
+import android.widget.FrameLayout;
 
 import javax.microedition.lcdui.Canvas;
 import javax.microedition.lcdui.Display;
@@ -20,9 +23,12 @@ import port.platform.Config;
 /** Hosts the MIDlet: owns the views, forwards input and maps the Android lifecycle to MIDP. */
 public class GameActivity extends Activity {
     private static final String TAG = "eas3d";
+    private static final String PREFS = "port";
+    private static final String PREF_OLD_MODE = "old_mode";
 
     private GameView gameView;
-    private TouchPadView touchPad;
+    private ControlsView controls;
+    private SharedPreferences prefs;
     private MIDlet midlet;
     private volatile Canvas canvas;
     private boolean shownOnce;     // first showNotify after setCurrent has been delivered
@@ -35,13 +41,13 @@ public class GameActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
 
+        prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         gameView = new GameView(this);
-        touchPad = new TouchPadView(this);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
+        controls = new ControlsView(this, gameView, prefs.getBoolean(PREF_OLD_MODE, false));
+        FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(0xFF000000);
-        root.addView(gameView, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        root.addView(touchPad, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        root.addView(gameView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        root.addView(controls, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(root);
         hideSystemBars();
 
@@ -84,6 +90,33 @@ public class GameActivity extends Activity {
             shownOnce = true;
             c.hostShowNotify();
         }
+    }
+
+    /** The picture moved or resized (rotation): the controls re-fit themselves around it. */
+    void onPictureLayoutChanged() {
+        runOnUiThread(new Runnable() { public void run() { controls.rebuild(); } });
+    }
+
+    /** Port-level settings (not part of the original game): control scheme. */
+    void showPortSettings() {
+        final boolean[] oldMode = {prefs.getBoolean(PREF_OLD_MODE, false)};
+        new AlertDialog.Builder(this)
+                .setTitle("Controls")
+                .setMultiChoiceItems(new CharSequence[]{"Old mode (classic phone keypad)"}, new boolean[]{oldMode[0]},
+                        new DialogInterface.OnMultiChoiceClickListener() {
+                            public void onClick(DialogInterface d, int which, boolean checked) { oldMode[0] = checked; }
+                        })
+                .setPositiveButton("OK", new DialogInterface.OnClickListener() {
+                    public void onClick(DialogInterface d, int which) {
+                        prefs.edit().putBoolean(PREF_OLD_MODE, oldMode[0]).apply();
+                        controls.setOldMode(oldMode[0]);
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .setOnDismissListener(new DialogInterface.OnDismissListener() {
+                    public void onDismiss(DialogInterface d) { hideSystemBars(); }
+                })
+                .show();
     }
 
     // ---- input ----------------------------------------------------------------------------------
@@ -142,7 +175,7 @@ public class GameActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
-        touchPad.releaseAll();
+        controls.releaseAll();
         Canvas c = canvas;
         if (c != null && shownOnce && !hidden && !isFinishing()) {
             hidden = true;

@@ -15,11 +15,12 @@ import javax.microedition.lcdui.Displayable;
 import port.platform.Config;
 
 /**
- * Shows the game's virtual screen scaled to the device, and turns touches on the picture into keys:
+ * Fills the screen, shows the game's virtual screen scaled inside it (portrait or landscape), and
+ * turns touches on the picture into keys:
  * bottom corners = soft keys (where the game draws their labels), vertical swipe = UP/DOWN, tap = FIRE.
  */
 public class GameView extends SurfaceView implements SurfaceHolder.Callback, Display.Host {
-    /** Largest share of the available height the picture may take (the rest is for the touch pad). */
+    /** Portrait: largest share of the screen height the picture may take (the rest is for the controls). */
     private static final float MAX_HEIGHT_SHARE = 0.62f;
 
     private final GameActivity activity;
@@ -37,21 +38,23 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Dis
         setFocusable(true);
     }
 
-    @Override
-    protected void onMeasure(int widthSpec, int heightSpec) {
-        int w = MeasureSpec.getSize(widthSpec);
-        int available = MeasureSpec.getSize(heightSpec);
-        int h = Math.round(w * (float) Config.SCREEN_HEIGHT / Config.SCREEN_WIDTH);
-        int max = Math.round(available * MAX_HEIGHT_SHARE);
-        setMeasuredDimension(w, available > 0 ? Math.min(h, max) : h);
+    /**
+     * Where the game picture goes inside a w x h screen: top-centred in portrait (controls below),
+     * centred and as tall as the screen in landscape (controls at both sides).
+     */
+    RectF pictureRect(int w, int h) {
+        boolean landscape = w > h;
+        float maxH = landscape ? h : h * MAX_HEIGHT_SHARE;
+        float scale = Math.min(w / (float) Config.SCREEN_WIDTH, maxH / (float) Config.SCREEN_HEIGHT);
+        if (!Config.SMOOTH_SCALING && scale >= 2f) scale = (float) Math.floor(scale);   // whole pixels stay crisp
+        float pw = Config.SCREEN_WIDTH * scale, ph = Config.SCREEN_HEIGHT * scale;
+        float left = (w - pw) / 2f;
+        float top = landscape ? (h - ph) / 2f : 0f;
+        return new RectF(left, top, left + pw, top + ph);
     }
 
     private void layoutPicture(int w, int h) {
-        float scale = Math.min(w / (float) Config.SCREEN_WIDTH, h / (float) Config.SCREEN_HEIGHT);
-        if (!Config.SMOOTH_SCALING && scale >= 2f) scale = (float) Math.floor(scale);   // whole pixels stay crisp
-        float pw = Config.SCREEN_WIDTH * scale, ph = Config.SCREEN_HEIGHT * scale;
-        float left = (w - pw) / 2f, top = (h - ph) / 2f;
-        dst.set(left, top, left + pw, top + ph);
+        dst.set(pictureRect(w, h));
     }
 
     // ---- Display.Host (called from the game thread) -----------------------------------------
@@ -85,6 +88,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Dis
         layoutPicture(w, h);
         surfaceReady = true;
         activity.onSurfaceReady();
+        activity.onPictureLayoutChanged();
     }
     @Override public void surfaceDestroyed(SurfaceHolder holder) { surfaceReady = false; }
 
@@ -94,6 +98,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Dis
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN: {
                 downX = e.getX(); downY = e.getY();
+                if (!dst.contains(downX, downY)) return false;      // only touches on the picture itself
                 heldSoftKey = softKeyAt(downX, downY);
                 if (heldSoftKey != 0) activity.key(heldSoftKey, true);
                 return true;

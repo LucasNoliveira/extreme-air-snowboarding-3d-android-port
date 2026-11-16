@@ -33,23 +33,45 @@ Usa AGP 8.5.2, Gradle 8.7, compileSdk 34, minSdk 21, sem NDK e sem dependências
 
 ## Controles
 
-O teclado virtual mantém os números originais porque os textos do próprio jogo (tutorial, ajuda)
-dizem "pressione 4 e 6", "pressione 5".
+O jogo roda em retrato ou paisagem (segue a rotação do aparelho). Em retrato os controles ficam
+abaixo da imagem; em paisagem, dos dois lados dela.
 
-| Toque | Tecla original | Função |
-|---|---|---|
-| `◀ 4` / `6 ▶` (segurar) | esquerda / direita | virar; equilibrar no corrimão |
-| `5` | FIRE | pular |
-| `1` `2` `3` (segurar) | 1, 2, 3 | grabs no ar |
-| `7` / `9` | 7, 9 | back flip / helicopter |
-| `0` | 0 | rever os objetivos da missão |
-| `▲` `▼` `OK` | cima, baixo, FIRE | menus |
-| Cantos inferiores da imagem do jogo | soft keys | onde o jogo desenha "Select", "Back"… |
-| Deslizar na imagem / tocar na imagem | cima/baixo / FIRE | navegar menus, fechar diálogos |
-| Botão Voltar do Android | soft key direita | Back / Exit |
+Há dois esquemas, trocados a qualquer momento pelo botão ⚙ → **Old mode**. A escolha fica salva.
+Os dois enviam ao jogo exatamente os mesmos eventos de tecla do original, então física, menus e
+regras são idênticos em qualquer um.
+
+### Moderno (padrão)
+
+Contextual: os botões mudam conforme a tela.
+
+| Contexto | Botões |
+|---|---|
+| Menus, avisos, placares | `▲` `▼` `OK` |
+| Descida | polegar esquerdo: `◀` `▶` (segurar para virar / equilibrar no corrimão). Polegar direito: `JUMP`, `NOSE` `TAIL` `INDY` (grabs, segurar no ar), `FLIP`, `SPIN` |
+| Descida, utilitários | `i` rever objetivos, `II` pausa |
+
+### Old mode
+
+O teclado do aparelho original, com os números (os textos do jogo dizem "pressione 4 e 6"):
+`◀ 4` `6 ▶` virar, `5` pular, `1` Nose Grab, `2` Tail Grab, `3` Indy, `7` Back Flip, `9` Helicopter,
+`0` objetivos, `▲` `▼` `OK` menus.
+
+### Nos dois esquemas
+
+| Gesto | Efeito |
+|---|---|
+| Tocar nos cantos inferiores da imagem | soft keys, onde o jogo desenha "Select", "Back", "Yes", "No" |
+| Deslizar para cima/baixo na imagem | mover a seleção |
+| Tocar na imagem | confirmar / pular |
+| Botão Voltar do Android | soft key direita (Back / Exit / pausa) |
 
 Multitoque: dá para virar e pular ou fazer manobra ao mesmo tempo. Teclado físico e gamepad também
 funcionam (setas, Enter, dígitos).
+
+Limitações conhecidas do esquema moderno:
+- Os textos do jogo não foram alterados, então o tutorial ainda cita as teclas numéricas.
+- A imagem do jogo continua em 176×220 (formato retrato); em paisagem ela ocupa a altura toda e
+  sobra espaço lateral, usado pelos controles.
 
 ## Verificação (física, menus e lógica)
 
