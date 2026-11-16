@@ -12,6 +12,9 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ *
+ * Modified for the Extreme Air Snowboarding 3D Android port: optional widescreen projection
+ * in setPerspectiveFov (see port.platform.Config.widescreen).
  */
 
 package ru.woesss.j2me.micro3d;
@@ -1347,6 +1350,11 @@ public class Render {
 		float vw = env.width;
 		float vh = env.height;
 		float sy = sx * (vw / vh);
+		if (port.platform.Config.widescreen) {
+			// port: keep the vertical view of the original handset screen, widen horizontally
+			sy = sx * ((float) port.platform.Config.BASE_WIDTH / port.platform.Config.BASE_HEIGHT);
+			sx = sy * (vh / vw);
+		}
 		float sz = -(far + near) * rd;
 		float tx = 2.0f * env.centerX / vw - 1.0f;
 		float ty = 2.0f * env.centerY / vh - 1.0f;

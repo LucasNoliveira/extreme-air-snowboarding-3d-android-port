@@ -31,32 +31,33 @@ NAME_MAP.md     nomes ofuscados do JAR → nomes novos
 Android Studio (JDK 17) → *Open* → pasta `android/` → Run. Ou `./gradlew assembleDebug`.
 Usa AGP 8.5.2, Gradle 8.7, compileSdk 34, minSdk 21, sem NDK e sem dependências externas.
 
-## Controles
+## Controles e tela
 
-O jogo roda em retrato ou paisagem (segue a rotação do aparelho). Em retrato os controles ficam
-abaixo da imagem; em paisagem, dos dois lados dela.
-
-Há dois esquemas, trocados a qualquer momento pelo botão ⚙ → **Old mode**. A escolha fica salva.
-Os dois enviam ao jogo exatamente os mesmos eventos de tecla do original, então física, menus e
-regras são idênticos em qualquer um.
+Há dois modos, trocados pelo botão ⚙ → **Old mode** (o jogo reinicia ao trocar, porque ele lê o
+tamanho da tela uma única vez, ao iniciar). A escolha fica salva. Os dois enviam ao jogo os mesmos
+eventos de tecla do original, então física, menus e regras são idênticos.
 
 ### Moderno (padrão)
 
-Contextual: os botões mudam conforme a tela.
+- **Tela cheia em paisagem.** O jogo desenha numa tela virtual larga (por exemplo 480×216 num
+  aparelho 2400×1080), ampliada por um fator inteiro até cobrir o display, inclusive a área do
+  recorte da câmera. O 3D mantém o campo de visão vertical da tela original e mostra mais nas laterais.
+- **Controles translúcidos sobre a imagem**, como nos jogos atuais:
 
-| Contexto | Botões |
+| Contexto | Controles |
 |---|---|
-| Menus, avisos, placares | `▲` `▼` `OK` |
-| Descida | polegar esquerdo: `◀` `▶` (segurar para virar / equilibrar no corrimão). Polegar direito: `JUMP`, `NOSE` `TAIL` `INDY` (grabs, segurar no ar), `FLIP`, `SPIN` |
-| Descida, utilitários | `i` rever objetivos, `II` pausa |
+| Descida, polegar esquerdo | manche flutuante: toque em qualquer ponto da metade esquerda e arraste para os lados para virar / equilibrar no corrimão |
+| Descida, polegar direito | `JUMP` grande; em arco ao redor: `NOSE` `TAIL` `INDY` (grabs, segurar no ar), `FLIP`, `SPIN` |
+| Descida, topo | ⚙ ajustes, `i` rever objetivos, `II` pausa |
+| Menus, avisos, placares | `▲` `▼` à esquerda, `OK` à direita |
 
 ### Old mode
 
-O teclado do aparelho original, com os números (os textos do jogo dizem "pressione 4 e 6"):
+Tela original 176×220 (retrato ou paisagem) com o teclado do aparelho ao redor da imagem:
 `◀ 4` `6 ▶` virar, `5` pular, `1` Nose Grab, `2` Tail Grab, `3` Indy, `7` Back Flip, `9` Helicopter,
 `0` objetivos, `▲` `▼` `OK` menus.
 
-### Nos dois esquemas
+### Nos dois modos
 
 | Gesto | Efeito |
 |---|---|
@@ -65,18 +66,19 @@ O teclado do aparelho original, com os números (os textos do jogo dizem "pressi
 | Tocar na imagem | confirmar / pular |
 | Botão Voltar do Android | soft key direita (Back / Exit / pausa) |
 
-Multitoque: dá para virar e pular ou fazer manobra ao mesmo tempo. Teclado físico e gamepad também
-funcionam (setas, Enter, dígitos).
+Teclado físico e gamepad também funcionam (setas, Enter, dígitos).
 
-Textos: no esquema moderno o tutorial cita os botões da tela ("press ◀ and ▶", "key JUMP") em vez
-dos números; no Old mode mostra os números originais. Vale para os cinco idiomas, porque os textos
-usam marcadores que o jogo preenche. A troca passa a valer no próximo texto que o jogo montar
-(próxima lição ou missão).
+Textos: no modo moderno o tutorial cita os controles da tela ("press ◀ and ▶", "key JUMP") em vez
+dos números; no Old mode mostra os números originais. As palavras em volta ("press", "key") são as
+originais.
 
-Limitações conhecidas do esquema moderno:
-- As palavras em volta dos marcadores ("press", "key") são as originais.
-- A imagem do jogo continua em 176×220 (formato retrato); em paisagem ela ocupa a altura toda e
-  sobra espaço lateral, usado pelos controles.
+O que a tela larga muda e o que não muda:
+- A simulação não depende do tamanho da tela: no ambiente de teste, as mesmas sessões em 176×220,
+  440×204, 480×216 e 534×240 renderizam exatamente o mesmo número de objetos 3D por sessão.
+- As imagens 2D têm tamanho fixo (splash 128×160, logo), então na tela larga ficam pequenas e
+  encostadas onde o jogo as desenha. Menus e HUD se adaptam à largura.
+- O enquadramento 3D mais largo nunca existiu no original: objetos podem surgir nas laterais
+  mais perto do que em 176×220. Só dá para avaliar no aparelho.
 
 ## Verificação (física, menus e lógica)
 
@@ -122,13 +124,13 @@ Dois o compilador recusou e dois só o teste diferencial pegou. Todos foram corr
 - O motor 3D do aparelho original. A matemática inteira (`Util3D.sqrt/sin/cos`, `AffineTrans`) usada
   é a do JL-Mod, que pode arredondar diferente do Mascot Capsule real em algum caso.
 
-## Decisões que afetam a fidelidade (todas em `port/platform/Config.java`)
+## Decisões que afetam a fidelidade (em `port/platform/Config.java` e `GameActivity.configureScreen`)
 
 - **25 fps fixos (`TARGET_FRAME_MS = 40`).** O jogo usa tempo variável, mas trunca posições para
   inteiro a cada frame. A 60 fps o boarder andaria alguns por cento mais devagar que a 25 (estimativa pela conta do truncamento, não medida). 40 ms é o
   valor que o próprio jogo assume ao iniciar a média de tempo de frame.
-- **Tela virtual 176×220**, ampliada em múltiplos inteiros. O jogo adapta o layout à resolução; as
-  imagens (splash 128×160) têm tamanho fixo.
+- **Tela virtual**: 176×220 no Old mode; no modo moderno, larga o bastante para cobrir o display
+  (altura perto de 220 linhas). Sempre ampliada por fator inteiro.
 - **Fontes do sistema Android** em tamanho equivalente. Larguras de texto diferem do aparelho
   original, então quebras de linha podem cair em pontos diferentes.
 

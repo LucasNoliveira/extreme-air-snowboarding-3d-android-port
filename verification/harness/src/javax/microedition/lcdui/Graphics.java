@@ -2,7 +2,7 @@ package javax.microedition.lcdui;
 import hx.Trace;
 public class Graphics {
     public static final int HCENTER = 1, VCENTER = 2, LEFT = 4, RIGHT = 8, TOP = 16, BOTTOM = 32, BASELINE = 64;
-    private int cx, cy, cw = 176, ch = 220;
+    private int cx, cy, cw = Displayable.W, ch = Displayable.H;
     public void setColor(int c) { Trace.log("setColor " + c); }
     public void setColor(int r, int g, int b) { Trace.log("setColor3 " + r + " " + g + " " + b); }
     public void setFont(Font f) { Trace.log("setFont " + f); }

@@ -8,6 +8,10 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.os.Build;
+import android.util.DisplayMetrics;
 import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.widget.FrameLayout;
@@ -46,6 +50,7 @@ public class GameActivity extends Activity {
         gameView = new GameView(this);
         boolean oldMode = prefs.getBoolean(PREF_OLD_MODE, false);
         KeyNames.setModern(!oldMode);
+        configureScreen(oldMode);
         controls = new ControlsView(this, gameView, oldMode);
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(0xFF000000);
@@ -67,6 +72,43 @@ public class GameActivity extends Activity {
             Log.e(TAG, "Cannot start the game", t);
             finish();
         }
+    }
+
+    /**
+     * Old mode: the handset's 176x220 screen, any orientation, keypad around the picture.
+     * Modern: landscape only, and a virtual screen as wide as the display so the game fills it.
+     * Must run before the MIDlet exists: the game reads its screen size once, at start-up.
+     */
+    private void configureScreen(boolean oldMode) {
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(lp);
+        }
+        if (oldMode) {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_FULL_USER);
+            Config.widescreen = false;
+            Config.screenWidth = Config.BASE_WIDTH;
+            Config.screenHeight = Config.BASE_HEIGHT;
+            return;
+        }
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        DisplayMetrics dm = new DisplayMetrics();
+        getWindowManager().getDefaultDisplay().getRealMetrics(dm);
+        int w = Math.max(dm.widthPixels, dm.heightPixels), h = Math.min(dm.widthPixels, dm.heightPixels);
+        // whole-number scale that keeps the virtual height close to the original 220 lines
+        int scale = Math.max(1, Math.round(h / (float) Config.BASE_HEIGHT));
+        Config.screenHeight = (h + scale - 1) / scale;
+        Config.screenWidth = (w + scale - 1) / scale;
+        Config.widescreen = true;
+    }
+
+    /** The control scheme changes the game's screen size, which the game only reads at start-up. */
+    private void restartApp() {
+        Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
+        if (launch != null) startActivity(Intent.makeRestartActivityTask(launch.getComponent()));
+        if (midlet != null) midlet.hostDestroy();          // lets the game save, as on a normal exit
+        System.exit(0);
     }
 
     private void hideSystemBars() {
@@ -109,11 +151,11 @@ public class GameActivity extends Activity {
                         new DialogInterface.OnMultiChoiceClickListener() {
                             public void onClick(DialogInterface d, int which, boolean checked) { oldMode[0] = checked; }
                         })
-                .setPositiveButton("OK", new DialogInterface.OnClickListener() {
+                .setPositiveButton("Apply and restart", new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int which) {
-                        prefs.edit().putBoolean(PREF_OLD_MODE, oldMode[0]).apply();
-                        KeyNames.setModern(!oldMode[0]);     // game texts follow from the next text they build
-                        controls.setOldMode(oldMode[0]);
+                        if (oldMode[0] == prefs.getBoolean(PREF_OLD_MODE, false)) return;
+                        prefs.edit().putBoolean(PREF_OLD_MODE, oldMode[0]).commit();
+                        restartApp();
                     }
                 })
                 .setNegativeButton("Cancel", null)

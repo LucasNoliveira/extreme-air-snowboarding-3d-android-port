@@ -18,7 +18,7 @@ public abstract class Canvas extends Displayable {
     public static final int KEY_UP = -1, KEY_DOWN = -2, KEY_LEFT = -3, KEY_RIGHT = -4, KEY_FIRE = -5,
             KEY_SOFT_LEFT = -6, KEY_SOFT_RIGHT = -7;
 
-    private final Bitmap frame = Bitmap.createBitmap(Config.SCREEN_WIDTH, Config.SCREEN_HEIGHT, Bitmap.Config.ARGB_8888);
+    private final Bitmap frame = Bitmap.createBitmap(Config.screenWidth, Config.screenHeight, Bitmap.Config.ARGB_8888);
     private final Graphics graphics = new Graphics(frame);
     private boolean repaintPending;
     private long lastFrameAt;

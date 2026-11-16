@@ -43,11 +43,19 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Dis
      * centred and as tall as the screen in landscape (controls at both sides).
      */
     RectF pictureRect(int w, int h) {
+        if (Config.widescreen) {
+            // full screen: the virtual screen was sized so that an integer scale covers the display
+            float scale = Math.max(w / (float) Config.screenWidth, h / (float) Config.screenHeight);
+            if (Math.abs(scale - Math.round(scale)) < 0.08f) scale = Math.round(scale);
+            float pw = Config.screenWidth * scale, ph = Config.screenHeight * scale;
+            float left = (w - pw) / 2f, top = (h - ph) / 2f;
+            return new RectF(left, top, left + pw, top + ph);
+        }
         boolean landscape = w > h;
         float maxH = landscape ? h : h * MAX_HEIGHT_SHARE;
-        float scale = Math.min(w / (float) Config.SCREEN_WIDTH, maxH / (float) Config.SCREEN_HEIGHT);
+        float scale = Math.min(w / (float) Config.screenWidth, maxH / (float) Config.screenHeight);
         if (!Config.SMOOTH_SCALING && scale >= 2f) scale = (float) Math.floor(scale);   // whole pixels stay crisp
-        float pw = Config.SCREEN_WIDTH * scale, ph = Config.SCREEN_HEIGHT * scale;
+        float pw = Config.screenWidth * scale, ph = Config.screenHeight * scale;
         float left = (w - pw) / 2f;
         float top = landscape ? (h - ph) / 2f : 0f;
         return new RectF(left, top, left + pw, top + ph);
