@@ -16,8 +16,8 @@ import port.platform.Config;
 
 /**
  * Fills the screen, shows the game's virtual screen scaled inside it (portrait or landscape), and
- * turns touches on the picture into keys:
- * bottom corners = soft keys (where the game draws their labels), vertical swipe = UP/DOWN, tap = FIRE.
+ * turns touches on the picture into keys (the only way to operate menus in the modern mode):
+ * bottom corners = soft keys (where the game draws their labels), vertical drag = UP/DOWN, tap = FIRE.
  */
 public class GameView extends SurfaceView implements SurfaceHolder.Callback, Display.Host {
     /** Portrait: largest share of the screen height the picture may take (the rest is for the controls). */
@@ -31,7 +31,8 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Dis
     private final RectF dstCol = new RectF();
     /** Modern mode: device pixels per virtual pixel (0 until the activity has sized the virtual screen). */
     private int wideScale;
-    private float downX, downY;
+    private float downX, downY, stepY;
+    private boolean swiped;
     private int heldSoftKey;
 
     public GameView(GameActivity activity) {
@@ -127,8 +128,24 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Dis
             case MotionEvent.ACTION_DOWN: {
                 downX = e.getX(); downY = e.getY();
                 if (!dst.contains(downX, downY)) return false;      // only touches on the picture itself
+                stepY = downY;
+                swiped = false;
                 heldSoftKey = softKeyAt(downX, downY);
                 if (heldSoftKey != 0) activity.key(heldSoftKey, true);
+                return true;
+            }
+            case MotionEvent.ACTION_MOVE: {
+                if (heldSoftKey != 0) return true;
+                // dragging up or down moves the selection one item per step, for as long as the finger moves
+                float step = dst.height() * 0.07f;
+                while (e.getY() - stepY <= -step) {
+                    stepY -= step; swiped = true;
+                    activity.tapKey(javax.microedition.lcdui.Canvas.KEY_UP);
+                }
+                while (e.getY() - stepY >= step) {
+                    stepY += step; swiped = true;
+                    activity.tapKey(javax.microedition.lcdui.Canvas.KEY_DOWN);
+                }
                 return true;
             }
             case MotionEvent.ACTION_UP: {
@@ -137,12 +154,9 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Dis
                     heldSoftKey = 0;
                     return true;
                 }
-                float dy = e.getY() - downY, dx = e.getX() - downX;
-                float threshold = dst.height() * 0.06f;
-                if (Math.abs(dy) > threshold && Math.abs(dy) > Math.abs(dx)) {
-                    activity.tapKey(dy < 0 ? javax.microedition.lcdui.Canvas.KEY_UP : javax.microedition.lcdui.Canvas.KEY_DOWN);
-                } else if (Math.abs(dx) <= threshold) {
-                    activity.tapKey(javax.microedition.lcdui.Canvas.KEY_FIRE);
+                float slop = dst.height() * 0.04f;
+                if (!swiped && Math.abs(e.getX() - downX) <= slop && Math.abs(e.getY() - downY) <= slop) {
+                    activity.tapKey(javax.microedition.lcdui.Canvas.KEY_FIRE);       // tap: confirm / jump
                 }
                 return true;
             }

@@ -20,7 +20,8 @@ import static javax.microedition.lcdui.Canvas.*;
  *  - Modern (default): the game fills the whole landscape screen and the controls are translucent
  *    round buttons floating over it, as in current mobile games. While riding: a floating steering
  *    stick under the left thumb, JUMP with the tricks in an arc around it under the right thumb,
- *    and small pause / info buttons at the top. In menus: up, down and OK.
+ *    and small pause / info buttons at the top. Menus and title screens show no buttons at all:
+ *    they are operated by touching the picture (see GameView).
  *  - Old mode: the handset keypad of the first version of the port, drawn beside/below the picture.
  *
  * Both only send the key events the original game already understands, so game logic, physics and
@@ -123,7 +124,7 @@ public class ControlsView extends View {
         gap = Math.max(3f, Math.min(w, h) * 0.008f);
         radius = Math.min(w, h) * 0.03f;
         if (!oldMode) {
-            if (riding) buildModernRide(w, h); else buildModernMenu(w, h);
+            if (riding) buildModernRide(w, h);      // menus and the title screens have no buttons: touch the picture
             invalidate();
             return;
         }
@@ -173,14 +174,7 @@ public class ControlsView extends View {
         stickBaseX = stickHomeX; stickBaseY = stickHomeY; stickKnobX = stickHomeX;
     }
 
-    private void buildModernMenu(int w, int h) {
-        float u = Math.min(w, h);
-        circle("\u25B2", KEY_UP, true, sideMargin + u * 0.15f, h * 0.44f, u * 0.095f);
-        circle("\u25BC", KEY_DOWN, true, sideMargin + u * 0.15f, h * 0.70f, u * 0.095f);
-        circle("OK", KEY_FIRE, true, w - sideMargin - u * 0.19f, h - u * 0.30f, u * 0.13f);
-    }
-
-    // ---- button sets ----------------------------------------------------------------------------
+    // ---- old mode: the handset keypad ---------------------------------------------------------
     private static Button b(String label, int key) { return new Button(label, key, false); }
 
     private void buildOldPortrait(RectF z) {

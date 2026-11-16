@@ -53,7 +53,7 @@ tecla do original, então física e regras são idênticas.
 | Descida, polegar esquerdo | manche flutuante: toque em qualquer ponto da metade esquerda e arraste para os lados para virar / equilibrar no corrimão |
 | Descida, polegar direito | `JUMP` grande; em arco ao redor: `NOSE` `TAIL` `INDY` (grabs, segurar no ar), `FLIP`, `SPIN` |
 | Descida, topo | `i` rever objetivos, `II` pausa |
-| Menus, avisos, placares | `▲` `▼` à esquerda, `OK` à direita |
+| Tela inicial, menus, avisos, placares | nenhum botão: arrastar o dedo para cima/baixo move a seleção (um item por passo, enquanto arrasta), tocar confirma, e os cantos inferiores acionam "Select", "Back", "Yes", "No" |
 
 ### Old mode
 
@@ -66,7 +66,7 @@ Tela original 176×220 (retrato ou paisagem) com o teclado do aparelho ao redor 
 | Gesto | Efeito |
 |---|---|
 | Tocar nos cantos inferiores da imagem | soft keys, onde o jogo desenha "Select", "Back", "Yes", "No" |
-| Deslizar para cima/baixo na imagem | mover a seleção |
+| Arrastar para cima/baixo na imagem | mover a seleção, um item por passo |
 | Tocar na imagem | confirmar / pular |
 | Botão Voltar do Android | soft key direita (Back / Exit / pausa) |
 
