@@ -53,7 +53,7 @@ tecla do original, então física e regras são idênticas.
 | Descida, polegar esquerdo | manche flutuante: toque em qualquer ponto da metade esquerda e arraste para os lados para virar / equilibrar no corrimão |
 | Descida, polegar direito | `JUMP` grande; em arco ao redor: `NOSE` `TAIL` `INDY` (grabs, segurar no ar), `FLIP`, `SPIN` |
 | Descida, topo | `i` rever objetivos, `II` pausa |
-| Tela inicial, menus, avisos, placares | nenhum botão: arrastar o dedo para cima/baixo move a seleção (um item por passo, enquanto arrasta), tocar confirma, e os cantos inferiores acionam "Select", "Back", "Yes", "No" |
+| Tela inicial, menus, avisos, placares | nenhum botão: **tocar num item da lista escolhe aquele item**; tocar fora de uma lista continua (texto, aviso); os cantos inferiores acionam "Select", "Back", "Yes", "No"; arrastar para cima/baixo rola listas mais longas que a tela |
 
 ### Old mode
 
@@ -153,6 +153,8 @@ Dois o compilador recusou e dois só o teste diferencial pegou. Todos foram corr
    diferencial) eles fazem a chamada original.
 6. Em `MenuState`, a lista que contém o ajuste de som ganha o item "Old mode" (`PortSettings`).
    No teste diferencial o item não existe, e os menus são os originais.
+7. Em `Ui.paintList`, o jogo informa a posição de cada linha da lista (`MenuTouch`), para o toque
+   saber em que item o dedo caiu. Só registra; não muda o que é desenhado.
 
 Cerca de 30% dos campos e métodos ainda têm nome neutro (`f_h_12`, `m_n_37`), onde não deu para
 afirmar a função com segurança. Estão listados em `NAME_MAP.md`.

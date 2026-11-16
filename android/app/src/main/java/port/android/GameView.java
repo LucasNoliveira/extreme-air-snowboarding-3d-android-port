@@ -13,6 +13,7 @@ import javax.microedition.lcdui.Display;
 import javax.microedition.lcdui.Displayable;
 
 import port.platform.Config;
+import port.platform.MenuTouch;
 
 /**
  * Fills the screen, shows the game's virtual screen scaled inside it (portrait or landscape), and
@@ -33,6 +34,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Dis
     private int wideScale;
     private float downX, downY, stepY;
     private boolean swiped;
+    private boolean menuBusy;          // a tap-to-select key sequence is still being delivered
     private int heldSoftKey;
 
     public GameView(GameActivity activity) {
@@ -156,7 +158,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Dis
                 }
                 float slop = dst.height() * 0.04f;
                 if (!swiped && Math.abs(e.getX() - downX) <= slop && Math.abs(e.getY() - downY) <= slop) {
-                    activity.tapKey(javax.microedition.lcdui.Canvas.KEY_FIRE);       // tap: confirm / jump
+                    onTap(e.getY());
                 }
                 return true;
             }
@@ -167,6 +169,36 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Dis
             default:
                 return true;
         }
+    }
+
+    /**
+     * Tap on the picture. With a menu list on screen (modern mode): the item under the finger is
+     * chosen, by sending the game the UP/DOWN presses that lead to it and then FIRE, one per frame.
+     * Otherwise a tap is FIRE (continue a text page, close a dialog, jump).
+     */
+    private void onTap(float y) {
+        if (Config.widescreen && MenuTouch.active()) {
+            if (menuBusy) return;
+            int row = (int) ((y - dst.top) * Config.screenHeight / dst.height());
+            int target = MenuTouch.itemAt(row);
+            if (target < 0) return;                         // empty part of the list: nothing happens
+            int steps = target - MenuTouch.selected();
+            final int key = steps < 0 ? javax.microedition.lcdui.Canvas.KEY_UP : javax.microedition.lcdui.Canvas.KEY_DOWN;
+            final int stepDelay = Config.TARGET_FRAME_MS * 2 + 10;   // the menu takes one move per frame
+            menuBusy = true;
+            long at = 0;
+            for (int i = 0; i < Math.abs(steps); i++, at += stepDelay) {
+                postDelayed(new Runnable() { public void run() { activity.tapKey(key); } }, at);
+            }
+            postDelayed(new Runnable() {
+                public void run() {
+                    activity.tapKey(javax.microedition.lcdui.Canvas.KEY_FIRE);
+                    menuBusy = false;
+                }
+            }, at);
+            return;
+        }
+        activity.tapKey(javax.microedition.lcdui.Canvas.KEY_FIRE);
     }
 
     /** The game draws soft-key labels in the bottom corners of its screen. */

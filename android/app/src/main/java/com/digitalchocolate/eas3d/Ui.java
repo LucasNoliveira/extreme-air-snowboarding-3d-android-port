@@ -1,5 +1,6 @@
 package com.digitalchocolate.eas3d;
 
+import port.platform.MenuTouch;
 import java.util.Vector;
 import javax.microedition.lcdui.Font;
 import javax.microedition.lcdui.Graphics;
@@ -223,6 +224,7 @@ public final class Ui {
     }
 
     private static void reset() {
+        MenuTouch.clear();
         mode = 0;
         f_q_1 = null;
         f_q_2 = null;
@@ -296,7 +298,9 @@ public final class Ui {
             n17 = Math.max(0, n17);
             n8 -= n17;
             int n18 = 0;
+            MenuTouch.beginList(itemCount, selectedItem, n5, n5 + n9);      // port: where each item is, for touch
             while (n18 < itemCount) {
+                int portTop = n8;
                 String[] stringArray = itemLines[n18];
                 if (n18 == selectedItem) {
                     graphics.setColor(palette[7]);
@@ -353,6 +357,7 @@ public final class Ui {
                     ++n19;
                 }
                 n8 += n2;
+                MenuTouch.item(n18, portTop, n8);
                 ++n18;
             }
             if (bl) {
