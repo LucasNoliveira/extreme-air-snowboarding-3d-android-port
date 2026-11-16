@@ -75,8 +75,10 @@ originais.
 O que a tela larga muda e o que não muda:
 - A simulação não depende do tamanho da tela: no ambiente de teste, as mesmas sessões em 176×220,
   440×204, 480×216 e 534×240 renderizam exatamente o mesmo número de objetos 3D por sessão.
-- As imagens 2D têm tamanho fixo (splash 128×160, logo), então na tela larga ficam pequenas e
-  encostadas onde o jogo as desenha. Menus e HUD se adaptam à largura.
+- As duas imagens de tela inteira foram adaptadas à tela larga (`port/platform/Widescreen.java`):
+  a arte de abertura (128×160) é ampliada até a altura da tela e centralizada, sobre uma cópia
+  desfocada dela mesma cobrindo as laterais; a faixa de gelo do fundo dos menus (128×68) se repete por toda a
+  largura, espelhada a cada cópia. Logos, menus e HUD já se centralizavam ou adaptavam sozinhos.
 - O enquadramento 3D mais largo nunca existiu no original: objetos podem surgir nas laterais
   mais perto do que em 176×220. Só dá para avaliar no aparelho.
 
@@ -142,6 +144,9 @@ Dois o compilador recusou e dois só o teste diferencial pegou. Todos foram corr
 3. O campo do tipo `SumeaVibra` (classe de vibração ausente do JAR, sempre `null`) virou `Object`.
 4. Em `Missions.buildObjectiveTexts`, as teclas citadas nos sete textos do tutorial passam por
    `KeyNames.of(...)`. No Old mode (e no teste diferencial) ele devolve o número original.
+5. Em `ExtremeAirSnowboarding3D`, os dois desenhos de imagem de tela inteira (abertura e fundo dos
+   menus) passam por `Widescreen.drawSplash` / `drawMenuBackdrop`. No Old mode (e no teste
+   diferencial) eles fazem a chamada original.
 
 Cerca de 30% dos campos e métodos ainda têm nome neutro (`f_h_12`, `m_n_37`), onde não deu para
 afirmar a função com segurança. Estão listados em `NAME_MAP.md`.

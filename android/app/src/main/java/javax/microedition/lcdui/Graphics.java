@@ -15,6 +15,7 @@ public class Graphics {
     private final Paint fill = new Paint();
     private final Paint stroke = new Paint();
     private final Paint imagePaint = new Paint();
+    private final Paint scaledPaint = new Paint();
     private final Rect clip = new Rect();
     private final int baseSave;
     private int color;
@@ -150,6 +151,17 @@ public class Graphics {
         }
         Bitmap part = Bitmap.createBitmap(src.getBitmap(), sx, sy, w, h, m, false);
         canvas.drawBitmap(part, x, y, imagePaint);
+    }
+
+    /**
+     * Port extension (not MIDP): draws a region of an image stretched into a destination rectangle.
+     * Used only by port.platform.Widescreen.
+     */
+    public void drawScaled(Image src, int sx, int sy, int sw, int sh, int dx, int dy, int dw, int dh, boolean smooth) {
+        if (sw <= 0 || sh <= 0 || dw <= 0 || dh <= 0) return;
+        scaledPaint.setFilterBitmap(smooth);
+        canvas.drawBitmap(src.getBitmap(), new Rect(sx, sy, sx + sw, sy + sh),
+                new Rect(dx + tx, dy + ty, dx + tx + dw, dy + ty + dh), scaledPaint);
     }
 
     private static int anchorX(int x, int w, int anchor) {

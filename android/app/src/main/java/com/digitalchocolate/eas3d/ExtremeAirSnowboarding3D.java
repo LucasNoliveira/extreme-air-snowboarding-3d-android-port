@@ -1,5 +1,6 @@
 package com.digitalchocolate.eas3d;
 
+import port.platform.Widescreen;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import javax.microedition.lcdui.Command;
@@ -153,7 +154,7 @@ implements GameState {
             graphics.setColor(0);
             graphics.fillRect(0, 0, GameMIDlet.screenWidth, GameMIDlet.screenHeight);
             if (this.f_ExtremeAirSnowboarding3D_5 != null) {
-                graphics.drawImage(this.f_ExtremeAirSnowboarding3D_5, 0, 0, 20);
+                Widescreen.drawSplash(graphics, this.f_ExtremeAirSnowboarding3D_5);
             }
         } else if (this.f_ExtremeAirSnowboarding3D_1 == 2) {
             graphics.setClip(0, 0, GameMIDlet.screenWidth, GameMIDlet.screenHeight);
@@ -274,7 +275,7 @@ implements GameState {
         if (Settings.backgroundNeedsRepaint) {
             graphics.setColor(7257558);
             graphics.fillRect(0, 0, GameMIDlet.screenWidth, GameMIDlet.screenHeight);
-            graphics.drawImage(this.f_ExtremeAirSnowboarding3D_6, 0, GameMIDlet.screenHeight, 36);
+            Widescreen.drawMenuBackdrop(graphics, this.f_ExtremeAirSnowboarding3D_6, GameMIDlet.screenHeight);
             this.f_ExtremeAirSnowboarding3D_8.paintMenuScene(graphics);
             Settings.backgroundNeedsRepaint = false;
             Settings.uiNeedsRepaint = true;
